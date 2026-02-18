@@ -48,6 +48,7 @@ We show that a subset of early-layer attention heads converge on Burton's soluti
     \item \textbf{Identification.} We identify 4 attention heads in GPT-2 small that exhibit the Bloom filter signature: selectivity $>3\times$ over baseline (observed values 51$\times$--146$\times$), near-zero miss rate, and false positive ratios of 0.01--0.29 for synonym tokens (Section~\ref{sec:signature}).
     \item \textbf{Taxonomic independence.} These heads have zero overlap with induction heads and previous-token heads, establishing a new functional category in the attention head taxonomy (Section~\ref{sec:taxonomy}).
     \item \textbf{Theoretical match.} One head (L3H0) follows the theoretical Bloom filter capacity formula $p \approx (1 - e^{-kn/m})^k$ with $R^2 = 0.99$, decisively outperforming four competing models ($\Delta\text{AIC} > 11$). Fitted parameters $m = 59$ (vs.\ $d_\text{head} = 64$) and $k = 2.16$ closely match the theoretically optimal $k^* = (m/n)\ln 2 \approx 2.05$ for typical context lengths. Two other heads exhibit near-zero FP rates at all loads (hash table behavior), while a fourth follows a logistic saturation profile (Section~\ref{sec:capacity}).
+    \item \textbf{Naturalistic validation.} The Bloom filter signature generalizes from constructed stimuli to WikiText-103 natural text, with 15--54$\times$ selectivity and $<1\%$ miss rate across 761 passages (Section~\ref{sec:naturalistic}).
     \item \textbf{Cross-model generality.} Bloom filter heads appear in all four models tested (GPT-2 small/medium/large, Pythia-160M), with consistent early-layer concentration across both model families (Section~\ref{sec:crossmodel}).
     \item \textbf{Hash resolution profiles.} A similarity sweep across 1,284 controlled probe tokens reveals that false positive rates decay monotonically with cosine distance in the embedding space, consistent with locality-sensitive hashing. The four heads form a multi-resolution system, from ultra-precise (L0H5) to broad (L1H11) (Section~\ref{sec:resolution}).
     \item \textbf{Ablation analysis.} Mean ablation (our primary method) reveals that membership-testing heads contribute to both repeated-token and general processing, indicating behavioral specialization for membership testing coexists with broader computational roles (Section~\ref{sec:ablation}).
@@ -325,6 +326,33 @@ This bandwidth variation explains the previously observed FP ratio differences a
 
 The multi-resolution property has an important functional consequence. By combining a precise head (L0H5, which fires only for near-identical tokens) with a broad head (L1H11, which fires for semantically proximate tokens), the model has access to membership signals at multiple levels of granularity---akin to a multi-scale locality-sensitive hash \citep{dong2019learning}. This is more useful for language processing than a single-resolution filter: determining that a token is an exact repeat requires different downstream processing than determining that a semantically similar token has appeared.
 
+\subsection{Naturalistic Validation}
+\label{sec:naturalistic}
+
+The preceding analyses use controlled, template-generated stimuli. To test whether the Bloom filter signature holds on natural text, we ran the four membership-testing heads on 761 passages from the WikiText-103 validation set (up to 256 tokens each), measuring attention from second occurrences of tokens to their first occurrences vs.\ non-repeated positions (35,998 repeat pairs total). Table~\ref{tab:naturalistic} reports the results.
+
+\begin{table}[h]
+\centering
+\caption{Naturalistic validation on WikiText-103. Selectivity = mean repeated-token attention / mean non-repeated attention. Control heads are layer-matched non-Bloom heads.}
+\label{tab:naturalistic}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Head & Selectivity & Miss Rate (\%) & Repeat Pairs \\
+\midrule
+L0H5 & 53.8$\times$ & 0.0 & 35,998 \\
+L0H1 & 49.3$\times$ & 0.0 & 35,998 \\
+L1H11 & 22.6$\times$ & 0.0 & 35,998 \\
+L3H0 & 15.4$\times$ & 0.8 & 35,998 \\
+\midrule
+\textit{Bloom mean} & \textit{35.3$\times$} & \textit{0.2} & --- \\
+\textit{Control mean} & \textit{0.6$\times$} & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The selectivity values (15--54$\times$) are lower than on constructed stimuli (51--146$\times$), which is expected: natural text contains high-frequency function words (``the,'' ``a,'' ``of'') that repeat frequently and dilute the signal---a repeated ``the'' carries less membership-testing utility than a repeated content word. Despite this, the signature is unambiguous: Bloom filter heads are 59$\times$ more selective than controls on average, with miss rates below 1\%. The rank ordering of heads is preserved (L0H5 most selective, L3H0 broadest), consistent with the hash resolution profiles (Section~\ref{sec:resolution}).
+
 \subsection{Cross-Model Generalization}
 \label{sec:crossmodel}
 
@@ -392,7 +420,7 @@ Individual head ablation (mean method) reveals that L0H1 contributes most to ove
 
 \paragraph{Limitations.}
 \label{sec:limitations}
-Our analysis has several limitations. First, we study models up to 708M parameters; whether the findings hold for frontier-scale models remains an open question. Second, while our similarity sweep uses controlled stimuli stratified by frequency, part of speech, and embedding distance (1,284 measurements), the sentences are constructed from templates rather than drawn from naturalistic text. Third, we identify Bloom filter heads based on behavioral criteria rather than a mechanistic analysis of the QK circuit weights, which would provide stronger evidence for the computational mechanism. The hash resolution profiles (Section~\ref{sec:resolution}) strongly suggest the QK projection functions as a locality-sensitive hash, but a direct analysis of the weight matrices is needed to confirm this. Fourth, our ablation results are sensitive to methodology: zero ablation suggests repeat-specific functional specialization, while mean ablation (the more principled method) reveals broader contributions to contextual processing. This tension indicates that while membership testing is the dominant \emph{behavioral} signature, it may not be the exclusive \emph{computational} function of these heads.
+Our analysis has several limitations. First, we study models up to 708M parameters; whether the findings hold for frontier-scale models remains an open question. Second, the similarity sweep and capacity analyses use template-generated stimuli rather than naturalistic text (though the naturalistic validation in Section~\ref{sec:naturalistic} confirms the core signature on WikiText-103). Third, we identify Bloom filter heads based on behavioral criteria rather than a mechanistic analysis of the QK circuit weights, which would provide stronger evidence for the computational mechanism. The hash resolution profiles (Section~\ref{sec:resolution}) strongly suggest the QK projection functions as a locality-sensitive hash, but a direct analysis of the weight matrices is needed to confirm this. Fourth, our ablation results are sensitive to methodology: zero ablation suggests repeat-specific functional specialization, while mean ablation (the more principled method) reveals broader contributions to contextual processing. This tension indicates that while membership testing is the dominant \emph{behavioral} signature, it may not be the exclusive \emph{computational} function of these heads.
 
 %% ============================================================
 \section{Related Work}
