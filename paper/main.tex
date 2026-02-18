@@ -390,6 +390,8 @@ Individual head ablation (mean method) reveals that L0H1 contributes most to ove
 
 \subsection{Limitations}
 
+\paragraph{Limitations.}
+\label{sec:limitations}
 Our analysis has several limitations. First, we study models up to 708M parameters; whether the findings hold for frontier-scale models remains an open question. Second, while our similarity sweep uses controlled stimuli stratified by frequency, part of speech, and embedding distance (1,284 measurements), the sentences are constructed from templates rather than drawn from naturalistic text. Third, we identify Bloom filter heads based on behavioral criteria rather than a mechanistic analysis of the QK circuit weights, which would provide stronger evidence for the computational mechanism. The hash resolution profiles (Section~\ref{sec:resolution}) strongly suggest the QK projection functions as a locality-sensitive hash, but a direct analysis of the weight matrices is needed to confirm this. Fourth, our ablation results are sensitive to methodology: zero ablation suggests repeat-specific functional specialization, while mean ablation (the more principled method) reveals broader contributions to contextual processing. This tension indicates that while membership testing is the dominant \emph{behavioral} signature, it may not be the exclusive \emph{computational} function of these heads.
 
 %% ============================================================
@@ -453,5 +455,49 @@ Control: "The chapter was noted and the marble was confirmed"
 \label{app:fullresults}
 
 Complete selectivity, miss rate, and FP ratio for all 144 heads in GPT-2 small are available in the supplementary materials.
+
+\section{NeurIPS Paper Checklist}
+\label{app:checklist}
+
+\begin{enumerate}
+
+\item \textbf{Claims.} All main claims are supported by experiments described in Sections~\ref{sec:signature}--\ref{sec:ablation}. Limitations are discussed in Section~\ref{sec:limitations}.
+
+\item \textbf{Abstract and introduction.} The abstract reflects the paper's contributions and scope. We do not claim mechanistic (circuit-level) evidence, only behavioral characterization.
+
+\item \textbf{Limitations.} Yes. Section~\ref{sec:limitations} discusses: model scale (up to 708M parameters), constructed stimuli, behavioral vs.\ mechanistic evidence, and ablation methodology sensitivity.
+
+\item \textbf{Theory.} N/A (empirical paper). We use established Bloom filter theory \citep{bloom1970space} as a fitting model, not as a novel theoretical contribution.
+
+\item \textbf{Experimental result reproducibility.}
+\begin{itemize}
+    \item All code, data, and analysis scripts: \url{https://github.com/pbalogh/bloom-filter-heads}
+    \item Complete stimulus sets (100 sentence triplets, 1,284 similarity-graded probes) included
+    \item All models are publicly available on HuggingFace (GPT-2 small/medium/large, Pythia-160M)
+    \item Statistical tests include bootstrap 95\% CIs (10,000 resamples), Bonferroni correction, and permutation tests
+    \item Random seed: 42 for all stochastic operations
+\end{itemize}
+
+\item \textbf{Code of ethics.} Yes. This work analyzes publicly available pre-trained language models and does not involve human subjects, private data, or dual-use concerns.
+
+\item \textbf{Broader impacts.} This is a mechanistic interpretability study. Understanding how transformers implement data structures internally contributes to AI transparency. We do not foresee negative societal impacts.
+
+\item \textbf{Safeguards.} N/A (no generation, no deployment).
+
+\item \textbf{Licenses.} GPT-2: MIT License. Pythia: Apache 2.0. TransformerLens: MIT License. Our code: MIT License.
+
+\item \textbf{New assets.} We release code, stimulus sets, and raw attention data under MIT license.
+
+\item \textbf{Human subjects.} N/A.
+
+\item \textbf{Crowdsourcing.} N/A.
+
+\item \textbf{IRB.} N/A.
+
+\item \textbf{Compute.} All experiments run on a single consumer GPU (NVIDIA RTX 3090 or Apple M-series). Total compute: approximately 20 GPU-hours. No large-scale training.
+
+\item \textbf{Error bars and statistical significance.} All main results include bootstrap 95\% confidence intervals. Hypothesis tests use Bonferroni correction ($\alpha = 0.05/144$). Model comparison uses AIC/BIC. Effect sizes reported as Cohen's $d$.
+
+\end{enumerate}
 
 \end{document}
